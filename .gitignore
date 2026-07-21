@@ -1,11 +1,40 @@
-ecdsa_private_key.pem 
-keys/courier_private.pem 
-keys/rsa_private.pem 
-*.mmdb 
-keys/ecdsa_private.pem 
-keys/hmac_key.bin 
-GeoLite2-City_20250415.tar/ 
-GeoLite2-City_20250415.tar.gz 
-geoip/ 
-**/__pycache__/ 
-*.pyc 
+# === SECRETS — NEVER COMMIT ===
+.env
+keys/*_private.pem
+keys/hmac_key.bin
+
+# === GeoIP database (large binary, download separately) ===
+geoip/
+*.mmdb
+*.tar
+*.tar.gz
+
+# === Generated outputs ===
+qr_labels/
+qcodes/
+
+# === Python ===
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# === Database ===
+*.db
+*.sqlite3
+
+# === Logs (contain scan data — don't commit) ===
+logs/
+data/scanned_labels.json
+
+# === IDE ===
+.vscode/
+.idea/
+*.swpNOTES.md 

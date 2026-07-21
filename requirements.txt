@@ -1,0 +1,44 @@
+# SecureLabel — Python dependencies
+# Install: pip install -r requirements.txt
+
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+
+# Cryptography — single library for all crypto ops
+cryptography==42.0.8
+
+# QR code generation
+qrcode[pil]==7.4.2
+Pillow==10.3.0
+
+# QR code scanning
+pyzbar==0.1.1
+
+# Geo-IP
+geoip2==4.8.0
+
+# Database (Postgres + ORM)
+sqlalchemy==2.0.30
+psycopg2-binary==2.9.9
+alembic==1.13.1
+
+# Authentication
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+
+# HTTP requests (for IP resolution)
+requests==2.32.3
+
+# Environment / config
+python-dotenv==1.0.1
+
+# GUI (desktop scanner)
+PyQt5==5.15.10
+
+# Dev / testing
+pytest==8.2.0
+pytest-asyncio==0.23.6
+httpx==0.27.0
