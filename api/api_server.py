@@ -32,6 +32,7 @@ from pydantic import BaseModel
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+from pydantic import BaseModel, Field
 
 from api.auth import (
     authenticate_user,
@@ -76,18 +77,18 @@ LABEL_TTL_SECONDS = 600
 # ---------------------------------------------------------------------------
 
 class LoginRequest(BaseModel):
-    username: str
-    password: str
+    username: str = Field(max_length=64)
+    password: str = Field(max_length=128)
 
 
 class GenerateLabelRequest(BaseModel):
-    address: str
-    location_hint: str
-    assigned_courier_username: str | None = None
+    address: str = Field(max_length=256)
+    location_hint: str = Field(max_length=64)
+    assigned_courier_username: str | None = Field(default=None, max_length=64)
 
 
 class VerifyRequest(BaseModel):
-    qr_data: str  # base64 payload decoded from the QR image client-side
+    qr_data: str = Field(max_length=8192)  # base64 payload decoded from the QR image client-side
 
 
 class RevokeRequest(BaseModel):
