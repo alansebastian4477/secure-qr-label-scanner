@@ -27,8 +27,11 @@ import time
 import uuid
 from datetime import datetime, timezone
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from api.auth import (
     authenticate_user,
@@ -59,6 +62,11 @@ from utils.config import (
 from utils.crypto_utils import build_package, load_ecdsa_keys, load_public_key_only, unpack_package
 
 app = FastAPI(title="SecureLabel API", version="2.0")
+
+# Rate limiting
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 LABEL_TTL_SECONDS = 600
 
@@ -118,7 +126,8 @@ def _record_scan(session, label: Label | None, user_id: str | None,
 # ---------------------------------------------------------------------------
 
 @app.post("/auth/login")
-def login(req: LoginRequest):
+@limiter.limit("5/15minute")
+def login(request: Request, req: LoginRequest):
     user = authenticate_user(req.username, req.password)
     if not user:
         raise HTTPException(status_code=401, detail="Invalid credentials.")
@@ -188,7 +197,8 @@ def generate_label(req: GenerateLabelRequest, org: Organization = Depends(get_cu
 # ---------------------------------------------------------------------------
 
 @app.post("/labels/verify")
-def verify_label(req: VerifyRequest, claims: dict = Depends(require_role(UserRole.courier, UserRole.admin))):
+@limiter.limit("100/hour")
+def verify_label(request: Request, req: VerifyRequest, claims: dict = Depends(require_role(UserRole.courier, UserRole.admin))):
     session = SessionLocal()
     try:
         public_key = load_public_key_only(ECDSA_PUBLIC_KEY_PATH)
@@ -271,7 +281,8 @@ def verify_label(req: VerifyRequest, claims: dict = Depends(require_role(UserRol
 # ---------------------------------------------------------------------------
 
 @app.post("/labels/verify/customer")
-def verify_label_customer(req: VerifyRequest):
+@limiter.limit("30/hour")
+def verify_label_customer(request: Request, req: VerifyRequest):
     session = SessionLocal()
     try:
         public_key = load_public_key_only(ECDSA_PUBLIC_KEY_PATH)
