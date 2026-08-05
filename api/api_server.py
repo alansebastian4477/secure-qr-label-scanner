@@ -307,12 +307,51 @@ def verify_label_customer(req: VerifyRequest):
             return {"status": "suspicious",
                     "message": "Label is genuine but has not yet been delivered by a courier. Reported."}
 
+        # Anomaly check — were there any replay or tamper events on this label?
+        anomalous_scans = (
+            session.query(Scan)
+            .filter(
+                Scan.label_id == label.id,
+                Scan.status.in_([ScanStatus.replay, ScanStatus.tampered]),
+            )
+            .all()
+        )
+
         _record_scan(session, label, None, ScanPhase.customer, ScanStatus.valid)
         session.commit()
+
+        if anomalous_scans:
+            anomaly_types = list(set(s.status.value for s in anomalous_scans))
+            anomaly_descriptions = {
+                "replay": "This label was scanned more than once during delivery — "
+                          "possible package interception or tampering attempt.",
+                "tampered": "A tampered label was detected during delivery.",
+            }
+            customer_messages = [
+                anomaly_descriptions.get(a, f"Security anomaly detected: {a}")
+                for a in anomaly_types
+            ]
+            log_event("scan_customer_anomaly_warning", {
+                "label_id": label.id,
+                "anomalies": anomaly_types,
+            })
+            return {
+                "status": "authentic_with_anomalies",
+                "message": (
+                    f"⚠️ This is a genuine package from {payload['issued_by']}, "
+                    f"but a security alert was raised during delivery: "
+                    f"{' '.join(customer_messages)} "
+                    f"Please contact the sender before accepting."
+                ),
+                "anomalies": anomaly_types,
+            }
+
         log_event("scan_customer_valid", {"label_id": label.id})
-        return {"status": "authentic",
-                "message": f"✅ Genuine package, sealed by {payload['issued_by']}. "
-                           f"Delivered and verified."}
+        return {
+            "status": "authentic",
+            "message": f"✅ Genuine package, sealed by {payload['issued_by']}. "
+                       f"Delivered and verified.",
+        }
     finally:
         session.close()
 
