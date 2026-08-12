@@ -38,3 +38,5 @@ data/scanned_labels.json
 .vscode/
 .idea/
 *.swpNOTES.md 
+benchmark_config.json 
+benchmark_config.json 
